@@ -1,6 +1,6 @@
-# End-to-End Automated YouTube Channel with PeakCut
+# End-to-End Automated YouTube Channel with Velqore Studio
 
-This guide explains how to run PeakCut as a 100% autonomous YouTube Shorts channel:
+This guide explains how to run Velqore Studio as a 100% autonomous YouTube Shorts channel:
 1. **Auto-Discovery:** Continuously searches YouTube for high-performing viral videos based on your target tags.
 2. **AI Clipping:** Detects viral hooks, reframes to 9:16 vertical video with speaker tracking, and adds animated captions.
 3. **Auto-Posting:** Uploads rendered Shorts directly to your connected YouTube channel with AI titles, descriptions, and hashtags.
@@ -10,7 +10,7 @@ This guide explains how to run PeakCut as a 100% autonomous YouTube Shorts chann
 ## 1. Quick Setup & Configuration
 
 ### A. Environment Variables (`.env`)
-Copy `.env.example` to `.env` in the PeakCut directory:
+Copy `.env.example` to `.env` in the Velqore Studio directory:
 ```bash
 cp .env.example .env
 ```
@@ -41,7 +41,7 @@ PEAKCUT_AUTOVIRAL_MAX_VIDEOS=1
 
 ## 2. Setting Up Google & YouTube Channel Connection
 
-To let PeakCut upload Shorts directly to your channel:
+To let Velqore Studio upload Shorts directly to your channel:
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/).
 2. Create a Project (or select an existing one).
@@ -64,7 +64,7 @@ To let PeakCut upload Shorts directly to your channel:
 
 ## 3. Configuring Auto-Posting on Your Creator Profile
 
-1. Open the PeakCut dashboard (`http://localhost:8765` or your server domain).
+1. Open the Velqore Studio dashboard (`http://localhost:8765` or your server domain).
 2. Go to **Settings > Connected apps** and click **Connect** next to YouTube. Sign in with your YouTube channel account.
 3. Click **New creator** on the sidebar (e.g., name it "Viral Shorts Hub").
 4. Under the creator's **Setup** tab:
@@ -88,8 +88,8 @@ To let PeakCut upload Shorts directly to your channel:
   $$\text{Velocity} = \frac{\text{View Count}}{(\text{Hours Old})^{0.85}}$$
   This prioritizes fresh videos that are exploding right now.
 - It checks `autoviral_history.json` so no video is ever clipped twice.
-- The top-scoring video is submitted into PeakCut's job pipeline.
-- PeakCut downloads, transcribes, and uses Gemini AI to detect high-retention clips.
+- The top-scoring video is submitted into Velqore Studio's job pipeline.
+- Velqore Studio downloads, transcribes, and uses Gemini AI to detect high-retention clips.
 - Clips are rendered into 1080x1920 vertical video with stylized animated subtitles.
 - Because `autopost` is enabled on your creator workspace, finished clips are automatically queued and published to your YouTube channel as Shorts!
 
@@ -100,7 +100,7 @@ To let PeakCut upload Shorts directly to your channel:
 > **Note on Vercel:** Vercel is a serverless platform with execution timeouts (10-60s) and no persistent disk. It cannot run `ffmpeg`, `yt-dlp`, or the 480MB speech model. Use one of the options below instead:
 
 ### Option A: Railway (Easiest Cloud PaaS with Dashboard URL)
-1. Fork or push your PeakCut repo to your GitHub account.
+1. Fork or push your Velqore Studio repo to your GitHub account.
 2. Go to [Railway.app](https://railway.app), click **New Project > Deploy from GitHub repo**.
 3. Add a **Persistent Volume** mounted at `/data` (to save models, videos, and database).
 4. Add environment variables from `.env`.

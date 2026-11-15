@@ -1,8 +1,8 @@
-"""Auto-Viral Discovery Engine for PeakCut.
+"""Auto-Viral Discovery Engine for Velqore Studio.
 
 Automatically discovers high-performing viral videos on YouTube matching target tags/niches,
 filters them by view velocity, deduplicates against already-processed content,
-and submits them directly into PeakCut's video clipping & auto-posting pipeline.
+and submits them directly into Velqore Studio's video clipping & auto-posting pipeline.
 """
 
 import json
@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from . import config, creators, ctx, jobs, media
 
-logger = logging.getLogger("peakcut.autoviral")
+logger = logging.getLogger("velqore.autoviral")
 
 _lock = threading.RLock()
 _scanning = False
@@ -241,7 +241,7 @@ def run_discovery(uid: Optional[str] = None, force: bool = False) -> Dict[str, A
         if not tags:
             return {"status": "no_tags", "message": "No search tags defined"}
 
-        # Check existing queue to avoid overloading PeakCut
+        # Check existing queue to avoid overloading Velqore Studio
         try:
             if jobs.running_now() >= 2:
                 return {"status": "queued_full", "message": "System busy rendering existing jobs"}
@@ -283,7 +283,7 @@ def run_discovery(uid: Optional[str] = None, force: bool = False) -> Dict[str, A
                     "layout": c.get("layout", "blur"),
                 }
 
-            # Create and enqueue job in PeakCut
+            # Create and enqueue job in Velqore Studio
             job = jobs.create(source, options, enqueue=True, creator=target_creator)
 
             # Record in history
@@ -352,7 +352,7 @@ def cli():
     if cmd == "status":
         cfg = get_config()
         hist = get_history()
-        print("\n=== PeakCut Auto-Viral Status ===")
+        print("\n=== Velqore Studio Auto-Viral Status ===")
         print(f"Enabled:       {cfg['enabled']}")
         print(f"Tags:          {', '.join(cfg['tags'])}")
         print(f"Creator ID:    {cfg['creator_id'] or 'None (Default)'}")

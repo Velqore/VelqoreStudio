@@ -1,4 +1,4 @@
-# Working on PeakCut
+# Working on Velqore Studio
 
 A short map for contributors and AI coding assistants.
 
