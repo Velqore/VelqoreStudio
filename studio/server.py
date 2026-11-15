@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from . import admin as admins
 from . import account, load
-from . import (accounts, ai, alerts, auth, config, creators, ctx, db, jobs, live, media, posting,
+from . import (accounts, ai, alerts, auth, autoviral, config, creators, ctx, db, jobs, live, media, posting,
                profiles, render, safe, transcribe, usage)
 
 from . import tools as _tools  # noqa: E402
@@ -72,6 +72,7 @@ def _startup():
     jobs.start()
     live.start()
     posting.start()
+    autoviral.start()
     from . import updates
     updates.start()                  # looks for a newer PeakCut every minute, in the background
 
@@ -1469,6 +1470,37 @@ def test_alert():
     if problems:
         raise HTTPException(400, "; ".join(problems))
     return {"ok": True}
+
+
+# ================================================================ auto-viral discovery
+@app.get("/api/autoviral")
+def get_autoviral_status():
+    _need_verified()
+    return {
+        "config": autoviral.get_config(),
+        "history": autoviral.get_history()[:40],
+        "creators": creators.all_creators(),
+    }
+
+
+@app.post("/api/autoviral")
+def set_autoviral_config(body: dict = Body(...)):
+    _need_verified()
+    updated = autoviral.save_config(body)
+    return {"ok": True, "config": updated}
+
+
+@app.post("/api/autoviral/run")
+def run_autoviral_now():
+    _need_verified()
+    u = ctx.uid()
+
+    def _worker():
+        with ctx.as_user(u):
+            autoviral.run_discovery(uid=u, force=True)
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return {"ok": True, "message": "Discovery scan started in background"}
 
 
 # ================================================================ admin (only accounts marked as admin in the database)

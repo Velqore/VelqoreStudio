@@ -1991,6 +1991,7 @@ function drawUsage() {
 /* ============================================================ settings */
 // With sign-in off there is no profile or password to manage. The AI section is for whoever runs the server.
 const setTabs = () => [
+  ["autoviral", "Auto-Viral", "bolt", "Autonomous YouTube viral video finder & clipper"],
   ...(S.status.user?.is_admin ? [["ai", "AI", "bolt", "Your AI service, model and key"]] : []),
   ...(S.status.accounts === false ? [] : [["profile", "Profile", "user", "Your name, email and how you sign in"],
                                           ["security", "Security", "lock", "Password and signing out"]]),
@@ -2013,6 +2014,43 @@ async function drawSettings() {
     <div class="set-body" id="setbody"><div class="set-load">Loading…</div></div></div>`;
   const body = $("#setbody");
   try {
+    if (tab === "autoviral") {
+      const av = await api("/api/autoviral");
+      const cfg = av.config || {};
+      const hist = av.history || [];
+      const creators = av.creators || [];
+      body.innerHTML = `<section class="set-sec"><h2>Auto-Viral Clipper & Publisher</h2>
+        <p class="help">Scans YouTube automatically for top viral videos matching your tags, analyzes view velocity, clips the best moments with AI, and publishes them as Shorts to your connected channel!</p>
+        <div class="fields" style="margin-top:16px">
+          <label class="sw span"><input type="checkbox" id="av_enabled" ${cfg.enabled ? "checked" : ""}><span>Enable Auto-Viral Discovery & Clipping<small>Automatically discovers and clips viral videos in the background on your schedule.</small></span></label>
+          <label class="f">Target Search Tags (comma-separated or one per line)<textarea id="av_tags" rows="3" placeholder="e.g. AI podcast, Lex Fridman, Joe Rogan, Finance motivation">${esc((cfg.tags || []).join(", "))}</textarea><span class="hint">The bot monitors YouTube for these tags and selects high-velocity trending videos.</span></label>
+          <label class="f">Assign to Creator Workspace<select id="av_creator"><option value="">Default (No Creator)</option>${creators.map(c => `<option value="${esc(c.id)}" ${c.id === cfg.creator_id ? "selected" : ""}>${esc(c.name)} ${c.autopost ? "(Auto-Post ON)" : "(Auto-Post OFF)"}</option>`).join("")}</select><span class="hint">Select the creator profile connected to your YouTube channel with auto-posting enabled.</span></label>
+          <div class="split">
+            <label class="f">Scan Interval (Hours)<input id="av_interval" type="number" min="1" max="72" value="${cfg.check_interval_hours || 6}"><span class="hint">How often to scan YouTube for new viral videos.</span></label>
+            <label class="f">Min Views Threshold<input id="av_min_views" type="number" min="0" step="5000" value="${cfg.min_views || 50000}"><span class="hint">Minimum views for a video to be considered viral.</span></label>
+          </div>
+          <div class="split">
+            <label class="f">Min Duration (minutes)<input id="av_min_dur" type="number" min="3" max="60" value="${cfg.min_duration_min || 10}"><span class="hint">Avoids short clips (minimum 10m recommended).</span></label>
+            <label class="f">Max Duration (minutes)<input id="av_max_dur" type="number" min="10" max="300" value="${cfg.max_duration_min || 90}"><span class="hint">Avoids huge multi-hour streams.</span></label>
+          </div>
+          <div class="split">
+            <label class="f">Max Age (Days)<input id="av_max_age" type="number" min="1" max="90" value="${cfg.max_age_days || 14}"><span class="hint">Only pick videos uploaded within the last N days.</span></label>
+            <label class="f">Max Videos Per Scan<input id="av_max_videos" type="number" min="1" max="5" value="${cfg.max_videos_per_run || 1}"><span class="hint">Number of viral videos to queue per pass.</span></label>
+          </div>
+        </div>
+        <div class="row" style="margin-top:20px; gap:10px">
+          <button class="btn primary" data-act="av_save">Save Settings</button>
+          <button class="btn" data-act="av_run_now">Scan & Clip Now</button>
+        </div>
+        ${cfg.last_run_status ? `<p class="sub" style="margin-top:14px"><b>Last Run Status:</b> ${esc(cfg.last_run_status)}</p>` : ""}
+        <div class="card" style="margin-top:24px">
+          <div class="card-head"><div><h2>Processed Viral Videos History</h2><p class="sub">Videos discovered, clipped, and queued</p></div></div>
+          ${hist.length ? `<div class="scroll"><table><tr><th>Video Title</th><th>Views</th><th>Tag</th><th>Queued</th></tr>
+            ${hist.map(h => `<tr><td><a href="${esc(h.url)}" target="_blank" rel="noopener" class="lnk"><b>${esc(h.title)}</b></a><br><small class="sub">${esc(h.uploader || "")}</small></td>
+              <td class="num">${Number(h.views || 0).toLocaleString()}</td><td><span class="pill">${esc(h.tag || "")}</span></td><td class="sub">${when(h.queued_at)}</td></tr>`).join("")}</table></div>`
+            : `<p class="help">No auto-viral videos processed yet. Click 'Scan & Clip Now' to start discovery.</p>`}
+        </div></section>`;
+    }
     if (tab === "ai") {
       const k = S.ai = await api("/api/ai");
       body.innerHTML = `<section class="set-sec"><h2>AI</h2><p class="help">PeakCut uses an AI model to pick the moments worth clipping and to write hooks, titles and captions. Use your own key from any of these services. You pay that service directly. Without a key, clips are picked by loudness.</p>
@@ -2259,6 +2297,36 @@ document.addEventListener("click", async e => {
         S.status = await api("/api/status"); drawShell(); await drawSettings();
         if (ok) toast(`Saved. ${ok.model} answered, so the AI is ready.`, "ok");
         else toast(`Saved, but the test failed. ${why}`, "bad");
+      } finally { b.disabled = false; }
+      return;
+    }
+    if (a === "av_save" || a === "av_run_now") {
+      b.disabled = true;
+      try {
+        if (a === "av_save") {
+          const rawTags = $("#av_tags").value || "";
+          const tags = rawTags.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+          const payload = {
+            enabled: $("#av_enabled").checked,
+            tags: tags,
+            creator_id: $("#av_creator").value,
+            check_interval_hours: parseInt($("#av_interval").value, 10) || 6,
+            min_views: parseInt($("#av_min_views").value, 10) || 0,
+            min_duration_min: parseInt($("#av_min_dur").value, 10) || 10,
+            max_duration_min: parseInt($("#av_max_dur").value, 10) || 90,
+            max_age_days: parseInt($("#av_max_age").value, 10) || 14,
+            max_videos_per_run: parseInt($("#av_max_videos").value, 10) || 1,
+          };
+          await send("/api/autoviral", payload);
+          toast("Auto-Viral settings saved!", "ok");
+          await drawSettings();
+        } else if (a === "av_run_now") {
+          toast("Starting viral discovery scan...", "ok");
+          await send("/api/autoviral/run", {});
+          toast("Scan running in background. New clips will appear in All Videos as they render.", "ok");
+        }
+      } catch (err) {
+        toast(err.message, "bad");
       } finally { b.disabled = false; }
       return;
     }
