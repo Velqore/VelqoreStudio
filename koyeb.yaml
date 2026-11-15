@@ -1,0 +1,45 @@
+# Velqore Studio — Koyeb deployment config
+# Docs: https://www.koyeb.com/docs/apps/yaml-configuration
+
+name: velqore-studio
+
+services:
+  - name: app
+    type: web
+    # Koyeb builds directly from this GitHub repo using the Dockerfile
+    git:
+      branch: main
+      build_command: ""       # uses Dockerfile automatically
+    docker:
+      dockerfile: Dockerfile
+    instance_type: small      # 1 vCPU, 2 GB RAM — upgrade if doing heavy video work
+    regions:
+      - fra                   # Frankfurt (closest to India); also try: sin (Singapore), was (Washington)
+    ports:
+      - port: 8765
+        protocol: http
+    env:
+      # ---- Required: set these in Koyeb dashboard under "Environment Variables" ----
+      # PEAKCUT_PUBLIC_URL: https://your-app-name.koyeb.app   <-- your Koyeb URL
+      # PEAKCUT_ACCOUNTS: "1"                                 <-- require sign-in (recommended on public server)
+      # PEAKCUT_AI_PROVIDER: gemini
+      # PEAKCUT_AI_KEY: your-key-here
+      # PEAKCUT_AI_MODELS: gemini-2.5-flash
+      # DATABASE_URL: postgresql+psycopg://user:pass@host/db  <-- use Koyeb Postgres add-on
+      # PEAKCUT_SMTP_HOST: smtp.gmail.com                     <-- optional: for email verification
+      # PEAKCUT_SMTP_PORT: "587"
+      # PEAKCUT_SMTP_USER: your@gmail.com
+      # PEAKCUT_SMTP_PASS: your-app-password
+      # PEAKCUT_MAIL_FROM: Velqore Studio <your@gmail.com>
+      # GOOGLE_CLIENT_ID: ...                                 <-- optional: for Google sign-in
+      # GOOGLE_CLIENT_SECRET: ...
+    scaling:
+      min: 1
+      max: 1
+    health_checks:
+      - path: /healthz
+        port: 8765
+        interval: 30
+        timeout: 5
+        healthy_threshold: 1
+        unhealthy_threshold: 3
