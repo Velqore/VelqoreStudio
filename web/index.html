@@ -2006,7 +2006,15 @@ function aiHints() {
   $("#ai_base").placeholder = pv.address || "http://127.0.0.1:1234/v1";
   $("#ai_basewrap").hidden = pv.id !== "custom" && !(same && k.base_url);
 }
+let avTimerInterval = null;
+function fmtAvCountdown(s) {
+  if (s === undefined || s === null || s <= 0) return "Ready / scanning now";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h > 0) return `${h}h ${m.toString().padStart(2, "0")}m ${sec.toString().padStart(2, "0")}s`;
+  return `${m}m ${sec.toString().padStart(2, "0")}s`;
+}
 async function drawSettings() {
+  if (avTimerInterval) { clearInterval(avTimerInterval); avTimerInterval = null; }
   const box = $("#sform"); if (!box) return;
   const tab = S.stab || setTabs()[0][0], me = S.status.user;
   box.innerHTML = `<div class="set-layout"><nav class="set-nav" aria-label="Settings sections">${setTabs().map(([k, l, i, h]) =>
@@ -2019,36 +2027,170 @@ async function drawSettings() {
       const cfg = av.config || {};
       const hist = av.history || [];
       const creators = av.creators || [];
-      body.innerHTML = `<section class="set-sec"><h2>Auto-Viral Clipper & Publisher</h2>
-        <p class="help">Scans YouTube automatically for top viral videos matching your tags, analyzes view velocity, clips the best moments with AI, and publishes them as Shorts to your connected channel!</p>
-        <div class="fields" style="margin-top:16px">
-          <label class="sw span"><input type="checkbox" id="av_enabled" ${cfg.enabled ? "checked" : ""}><span>Enable Auto-Viral Discovery & Clipping<small>Automatically discovers and clips viral videos in the background on your schedule.</small></span></label>
-          <label class="f">Target Search Tags (comma-separated or one per line)<textarea id="av_tags" rows="3" placeholder="e.g. AI podcast, Lex Fridman, Joe Rogan, Finance motivation">${esc((cfg.tags || []).join(", "))}</textarea><span class="hint">The bot monitors YouTube for these tags and selects high-velocity trending videos.</span></label>
-          <label class="f">Assign to Creator Workspace<select id="av_creator"><option value="">Default (No Creator)</option>${creators.map(c => `<option value="${esc(c.id)}" ${c.id === cfg.creator_id ? "selected" : ""}>${esc(c.name)} ${c.autopost ? "(Auto-Post ON)" : "(Auto-Post OFF)"}</option>`).join("")}</select><span class="hint">Select the creator profile connected to your YouTube channel with auto-posting enabled.</span></label>
-          <div class="split">
-            <label class="f">Scan Interval (Hours)<input id="av_interval" type="number" min="1" max="72" value="${cfg.check_interval_hours || 6}"><span class="hint">How often to scan YouTube for new viral videos.</span></label>
-            <label class="f">Min Views Threshold<input id="av_min_views" type="number" min="0" step="5000" value="${cfg.min_views || 50000}"><span class="hint">Minimum views for a video to be considered viral.</span></label>
+      const isScan = av.is_scanning || cfg.is_scanning;
+      let remain = cfg.seconds_remaining || 0;
+
+      if (cfg.enabled && remain > 0 && !isScan) {
+        avTimerInterval = setInterval(() => {
+          remain = Math.max(0, remain - 1);
+          const el = $("#av_timer_clock");
+          if (el) el.textContent = fmtAvCountdown(remain);
+          if (remain <= 0) {
+            clearInterval(avTimerInterval);
+            avTimerInterval = null;
+            const el2 = $("#av_timer_clock");
+            if (el2) el2.textContent = "⚡ Starting viral scan now…";
+            setTimeout(() => { if (S.view === "settings" && (S.stab || "autoviral") === "autoviral") drawSettings(); }, 3500);
+          }
+        }, 1000);
+      }
+
+      const activeCreator = creators.find(c => c.id === cfg.creator_id) || creators.find(c => c.autopost && c.accounts?.length) || creators[0];
+      const hasAutoPost = activeCreator?.autopost && activeCreator?.accounts?.length;
+
+      body.innerHTML = `<section class="set-sec">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:14px">
+          <div>
+            <h2>Auto-Viral Clipper & Publisher</h2>
+            <p class="help" style="margin:0">Continuously monitors YouTube for trending viral videos matching your tags, clips key highlights with AI, and posts them directly to your channels.</p>
           </div>
-          <div class="split">
-            <label class="f">Min Duration (minutes)<input id="av_min_dur" type="number" min="3" max="60" value="${cfg.min_duration_min || 10}"><span class="hint">Avoids short clips (minimum 10m recommended).</span></label>
-            <label class="f">Max Duration (minutes)<input id="av_max_dur" type="number" min="10" max="300" value="${cfg.max_duration_min || 90}"><span class="hint">Avoids huge multi-hour streams.</span></label>
-          </div>
-          <div class="split">
-            <label class="f">Max Age (Days)<input id="av_max_age" type="number" min="1" max="90" value="${cfg.max_age_days || 14}"><span class="hint">Only pick videos uploaded within the last N days.</span></label>
-            <label class="f">Max Videos Per Scan<input id="av_max_videos" type="number" min="1" max="5" value="${cfg.max_videos_per_run || 1}"><span class="hint">Number of viral videos to queue per pass.</span></label>
+          <span class="pill ${cfg.enabled ? (isScan ? "warn" : "ok") : ""}" style="font-size:13px; padding:6px 14px">
+            ${cfg.enabled ? (isScan ? "⚡ Scan In Progress" : `${ic("check")} Timer Active`) : "Timer Inactive"}
+          </span>
+        </div>
+
+        <div class="card" style="margin-bottom:22px; border-left:4px solid ${cfg.enabled ? "var(--ok, #22c55e)" : "var(--line)"}">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px">
+            <div>
+              <span class="sub" style="font-weight:600; text-transform:uppercase; letter-spacing:0.5px">
+                ⏱️ Automated Schedule & Countdown
+              </span>
+              <div style="font-size:22px; font-weight:700; margin:4px 0 2px 0; font-family:monospace; color:${cfg.enabled ? "var(--fg)" : "var(--sub)"}">
+                ${cfg.enabled ? (isScan ? `<span style="color:var(--accent, #f97316)">⚡ Scanning YouTube now…</span>` : `<span id="av_timer_clock">${fmtAvCountdown(remain)}</span>`) : "Timer is turned off"}
+              </div>
+              <p class="sub" style="margin:0">
+                ${cfg.enabled ? `Timer frequency: every <b>${cfg.interval_unit === "minutes" ? (cfg.check_interval_minutes || 30) + " minutes" : (cfg.check_interval_hours || 6) + " hours"}</b>.` : "Enable the timer below to begin autonomous video search & clipping."}
+                ${hasAutoPost ? `<span style="color:var(--ok, #22c55e); margin-left:8px">● Auto-post linked to <b>${esc(activeCreator.name)}</b></span>` : ""}
+              </p>
+            </div>
+            <div class="row" style="gap:8px">
+              ${cfg.enabled ? `<button class="btn sm" data-act="av_reset_timer">${ic("clock")}Reset Timer</button>` : ""}
+              <button class="btn sm primary" data-act="av_run_now">${ic("bolt")}Scan & Clip Now</button>
+            </div>
           </div>
         </div>
+
+        <div class="fields">
+          <label class="sw span">
+            <input type="checkbox" id="av_enabled" ${cfg.enabled ? "checked" : ""}>
+            <span><b>Enable Automated Timer</b>
+              <small>When enabled, Velqore Studio automatically discovers viral videos on YouTube on your chosen schedule, clips them, and auto-posts them.</small>
+            </span>
+          </label>
+
+          <div class="split">
+            <label class="f">Timer Interval Value
+              <input id="av_interval_val" type="number" min="1" max="720" value="${cfg.interval_unit === "minutes" ? (cfg.check_interval_minutes || 30) : (cfg.check_interval_hours || 6)}">
+              <span class="hint">How often the automated scout searches for new videos.</span>
+            </label>
+            <label class="f">Interval Unit
+              <select id="av_interval_unit">
+                <option value="minutes" ${cfg.interval_unit === "minutes" ? "selected" : ""}>Minutes</option>
+                <option value="hours" ${cfg.interval_unit !== "minutes" ? "selected" : ""}>Hours</option>
+              </select>
+              <span class="hint">Frequency measurement (e.g. 30 Minutes or 6 Hours).</span>
+            </label>
+          </div>
+
+          <div class="row" style="gap:6px; margin-top:-6px; margin-bottom:14px; flex-wrap:wrap">
+            <span class="sub" style="margin-right:4px">Timer Presets:</span>
+            <button type="button" class="btn sm ghost" data-act="av_preset" data-val="15" data-unit="minutes">15 Min</button>
+            <button type="button" class="btn sm ghost" data-act="av_preset" data-val="30" data-unit="minutes">30 Min</button>
+            <button type="button" class="btn sm ghost" data-act="av_preset" data-val="1" data-unit="hours">1 Hour</button>
+            <button type="button" class="btn sm ghost" data-act="av_preset" data-val="3" data-unit="hours">3 Hours</button>
+            <button type="button" class="btn sm ghost" data-act="av_preset" data-val="6" data-unit="hours">6 Hours</button>
+            <button type="button" class="btn sm ghost" data-act="av_preset" data-val="12" data-unit="hours">12 Hours</button>
+          </div>
+
+          <label class="f">Target Search Tags (comma-separated or one per line)
+            <textarea id="av_tags" rows="3" placeholder="e.g. viral shorts, motivation clips, GTA 6 gaming, AI podcast, finance mindset">${esc((cfg.tags || []).join(", "))}</textarea>
+            <span class="hint">YouTube is queried for these tags. The bot compares view counts and velocity to pick the hottest video.</span>
+          </label>
+
+          <div class="row" style="gap:6px; margin-top:-6px; margin-bottom:14px; flex-wrap:wrap">
+            <span class="sub" style="margin-right:4px">Add Tag:</span>
+            <button type="button" class="btn sm ghost" data-act="av_add_tag" data-tag="viral shorts">+ Viral Shorts</button>
+            <button type="button" class="btn sm ghost" data-act="av_add_tag" data-tag="motivation clips">+ Motivation</button>
+            <button type="button" class="btn sm ghost" data-act="av_add_tag" data-tag="AI podcast">+ AI Podcast</button>
+            <button type="button" class="btn sm ghost" data-act="av_add_tag" data-tag="GTA 6 gaming">+ GTA Gaming</button>
+            <button type="button" class="btn sm ghost" data-act="av_add_tag" data-tag="tech news">+ Tech News</button>
+            <button type="button" class="btn sm ghost" data-act="av_add_tag" data-tag="finance advice">+ Finance Advice</button>
+          </div>
+
+          <label class="sw span">
+            <input type="checkbox" id="av_autopost" ${cfg.auto_post !== false ? "checked" : ""}>
+            <span><b>Automatically Post Finished Clips</b>
+              <small>Once viral clips finish rendering, automatically schedule and post them to connected social channels (YouTube Shorts).</small>
+            </span>
+          </label>
+
+          <label class="f">Assign to Creator Workspace
+            <select id="av_creator">
+              <option value="">Auto-Detect (Creator with YouTube channel)</option>
+              ${creators.map(c => `<option value="${esc(c.id)}" ${c.id === cfg.creator_id ? "selected" : ""}>${esc(c.name)} ${c.accounts?.length ? "· Channel: " + esc(c.accounts.join(", ")) : "· (No accounts)"} ${c.autopost ? "· [Auto-Post ON]" : ""}</option>`).join("")}
+            </select>
+            <span class="hint">The clips will use this creator's caption style, template layout, branding footer, and connected accounts.</span>
+          </label>
+
+          <div class="split">
+            <label class="f">Minimum Views Threshold
+              <input id="av_min_views" type="number" min="0" step="5000" value="${cfg.min_views || 35000}">
+              <span class="hint">Videos below this view count are skipped.</span>
+            </label>
+            <label class="f">Max Videos Queued Per Scan
+              <input id="av_max_videos" type="number" min="1" max="5" value="${cfg.max_videos_per_run || 1}">
+              <span class="hint">Number of top viral videos to process in each timer run.</span>
+            </label>
+          </div>
+
+          <div class="split">
+            <label class="f">Min Duration (minutes)
+              <input id="av_min_dur" type="number" min="3" max="60" value="${cfg.min_duration_min || 8}">
+              <span class="hint">Avoids already-clipped shorts (recommended 8m+).</span>
+            </label>
+            <label class="f">Max Duration (minutes)
+              <input id="av_max_dur" type="number" min="10" max="300" value="${cfg.max_duration_min || 90}">
+              <span class="hint">Avoids very long livestreams (recommended 60–90m).</span>
+            </label>
+          </div>
+
+          <div class="split">
+            <label class="f">Max Video Age (Days)
+              <input id="av_max_age" type="number" min="1" max="90" value="${cfg.max_age_days || 7}">
+              <span class="hint">Only picks videos uploaded in the past N days.</span>
+            </label>
+          </div>
+        </div>
+
         <div class="row" style="margin-top:20px; gap:10px">
-          <button class="btn primary" data-act="av_save">Save Settings</button>
-          <button class="btn" data-act="av_run_now">Scan & Clip Now</button>
+          <button class="btn primary" data-act="av_save">${ic("check")}Save & Activate Timer</button>
+          <button class="btn" data-act="av_run_now">${ic("bolt")}Scan & Clip Now</button>
         </div>
-        ${cfg.last_run_status ? `<p class="sub" style="margin-top:14px"><b>Last Run Status:</b> ${esc(cfg.last_run_status)}</p>` : ""}
+
+        ${cfg.last_run_status ? `<p class="sub" style="margin-top:14px"><b>Last Run Status:</b> ${esc(cfg.last_run_status)} ${cfg.last_run ? `<small>(${when(cfg.last_run)})</small>` : ""}</p>` : ""}
+
         <div class="card" style="margin-top:24px">
-          <div class="card-head"><div><h2>Processed Viral Videos History</h2><p class="sub">Videos discovered, clipped, and queued</p></div></div>
-          ${hist.length ? `<div class="scroll"><table><tr><th>Video Title</th><th>Views</th><th>Tag</th><th>Queued</th></tr>
+          <div class="card-head">
+            <div>
+              <h2>Processed Viral Videos History</h2>
+              <p class="sub">Videos automatically discovered, clipped, and queued</p>
+            </div>
+          </div>
+          ${hist.length ? `<div class="scroll"><table><tr><th>Video Title</th><th>Views</th><th>Tag</th><th>Queued</th><th>Job</th></tr>
             ${hist.map(h => `<tr><td><a href="${esc(h.url)}" target="_blank" rel="noopener" class="lnk"><b>${esc(h.title)}</b></a><br><small class="sub">${esc(h.uploader || "")}</small></td>
-              <td class="num">${Number(h.views || 0).toLocaleString()}</td><td><span class="pill">${esc(h.tag || "")}</span></td><td class="sub">${when(h.queued_at)}</td></tr>`).join("")}</table></div>`
-            : `<p class="help">No auto-viral videos processed yet. Click 'Scan & Clip Now' to start discovery.</p>`}
+              <td class="num">${Number(h.views || 0).toLocaleString()}</td><td><span class="pill">${esc(h.tag || "")}</span></td><td class="sub">${when(h.queued_at)}</td>
+              <td>${h.job_id ? `<a class="btn sm ghost" href="/app" data-act="gojob" data-j="${esc(h.job_id)}">View Clips</a>` : "Queued"}</td></tr>`).join("")}</table></div>`
+            : `<p class="help">No auto-viral videos processed yet. The timer will automatically find and process videos matching your tags.</p>`}
         </div></section>`;
     }
     if (tab === "ai") {
@@ -2096,7 +2238,7 @@ async function drawSettings() {
           <div class="stor-path"><code>${esc(s.path)}</code>${s.local ? `<button class="btn" data-act="storopen">${ic("folder")}Open folder</button>` : ""}</div>
           <div class="stor-bar ${s.full ? "low" : ""}" role="img" aria-label="${Math.round(usedPct)}% of the drive is used"><i style="width:${usedPct}%"></i></div>
           <div class="stor-nums"><span>Velqore Studio uses <b>${gb(s.used_gb)}</b></span><span><b>${gb(s.free_gb)}</b> free of ${gb(s.total_gb)} on ${esc(s.drive)}</span></div>
-          ${s.fixed ? `<p class="sub" style="margin-top:16px">This folder is set with PEAKCUT_DATA in the .env file. Change it there, or remove that line to choose it here.</p>`
+          ${s.fixed ? `<p class="sub" style="margin-top:16px">This folder is set with VELQORE_DATA in the .env file. Change it there, or remove that line to choose it here.</p>`
             : S.storOpen ? `<div class="stor-change"><label class="f">New folder<span class="with"><input id="stor_new" placeholder="For example D:\\Velqore Studio" spellcheck="false" value="${esc(S.storNew || "")}">${s.local ? `<button class="btn" type="button" data-act="storpick">Browse</button>` : ""}</span></label>
                 <label class="ck"><input type="checkbox" id="stor_move" checked>Move everything that is in the current folder there too</label>
                 <p class="sub">The change happens the next time Velqore Studio starts, so nothing is moved while a video is being made.</p>
@@ -2137,7 +2279,7 @@ async function drawSettings() {
             <p class="sub">To let people connect ${name}, register this server once with <a href="${g[0]}" target="_blank" rel="noopener">${g[1]}</a>. It takes about five minutes.</p>
             <ol>${g[2].map(x => `<li>${x}</li>`).join("")}</ol>
             <div class="copyrow"><code>${esc(st.redirect)}</code><button class="btn sm" data-act="copytext" data-t="${esc(st.redirect)}">${ic("copy")}Copy</button></div>
-            ${!st.https && pf !== "youtube" ? `<p class="warnline">${name} only accepts https addresses. Put Velqore Studio on a domain with https (or a tunnel) and set PEAKCUT_PUBLIC_URL to it first.</p>` : ""}
+            ${!st.https && pf !== "youtube" ? `<p class="warnline">${name} only accepts https addresses. Put Velqore Studio on a domain with https (or a tunnel) and set VELQORE_PUBLIC_URL to it first.</p>` : ""}
             <div class="fields"><label class="f">${esc(st.id_label)}<input id="app_id" placeholder="${st.ready ? "Saved: " + esc(st.id_hint) + ". Paste a new one to replace it" : ""}" autocomplete="off" spellcheck="false"></label>
               <label class="f">${esc(st.secret_label)}<input id="app_secret" type="password" placeholder="${st.ready ? "Saved. Paste a new one to replace it" : ""}" autocomplete="off"></label></div>
             <p class="sub">${g[3]}</p>
@@ -2300,30 +2442,55 @@ document.addEventListener("click", async e => {
       } finally { b.disabled = false; }
       return;
     }
-    if (a === "av_save" || a === "av_run_now") {
+    if (a.startsWith("av_")) {
       b.disabled = true;
       try {
         if (a === "av_save") {
-          const rawTags = $("#av_tags").value || "";
+          const rawTags = $("#av_tags")?.value || "";
           const tags = rawTags.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+          const unit = $("#av_interval_unit")?.value || "hours";
+          const val = parseFloat($("#av_interval_val")?.value) || 6;
           const payload = {
-            enabled: $("#av_enabled").checked,
+            enabled: $("#av_enabled")?.checked,
             tags: tags,
-            creator_id: $("#av_creator").value,
-            check_interval_hours: parseInt($("#av_interval").value, 10) || 6,
-            min_views: parseInt($("#av_min_views").value, 10) || 0,
-            min_duration_min: parseInt($("#av_min_dur").value, 10) || 10,
-            max_duration_min: parseInt($("#av_max_dur").value, 10) || 90,
-            max_age_days: parseInt($("#av_max_age").value, 10) || 14,
-            max_videos_per_run: parseInt($("#av_max_videos").value, 10) || 1,
+            creator_id: $("#av_creator")?.value || "",
+            interval_value: val,
+            interval_unit: unit,
+            check_interval_hours: unit === "hours" ? val : Math.max(0.1, val / 60),
+            check_interval_minutes: unit === "minutes" ? Math.round(val) : Math.round(val * 60),
+            auto_post: $("#av_autopost")?.checked !== false,
+            min_views: parseInt($("#av_min_views")?.value, 10) || 0,
+            min_duration_min: parseInt($("#av_min_dur")?.value, 10) || 10,
+            max_duration_min: parseInt($("#av_max_dur")?.value, 10) || 90,
+            max_age_days: parseInt($("#av_max_age")?.value, 10) || 14,
+            max_videos_per_run: parseInt($("#av_max_videos")?.value, 10) || 1,
           };
           await send("/api/autoviral", payload);
-          toast("Auto-Viral settings saved!", "ok");
+          toast("Auto-Viral timer & settings saved!", "ok");
           await drawSettings();
         } else if (a === "av_run_now") {
-          toast("Starting viral discovery scan...", "ok");
+          toast("Starting immediate viral scan...", "ok");
           await send("/api/autoviral/run", {});
-          toast("Scan running in background. New clips will appear in All Videos as they render.", "ok");
+          toast("Scan running in background. New clips will be generated and auto-posted.", "ok");
+          setTimeout(drawSettings, 2000);
+        } else if (a === "av_reset_timer") {
+          await send("/api/autoviral/reset-timer", {});
+          toast("Timer countdown reset for next cycle.", "ok");
+          await drawSettings();
+        } else if (a === "av_preset") {
+          const val = d.val, unit = d.unit;
+          if ($("#av_interval_val")) $("#av_interval_val").value = val;
+          if ($("#av_interval_unit")) $("#av_interval_unit").value = unit;
+          toast(`Interval set to ${val} ${unit}. Click 'Save & Activate Timer' to apply.`, "ok");
+        } else if (a === "av_add_tag") {
+          const t = d.tag;
+          const area = $("#av_tags");
+          if (area) {
+            const cur = area.value.trim();
+            if (!cur.toLowerCase().includes(t.toLowerCase())) {
+              area.value = cur ? cur + ", " + t : t;
+            }
+          }
         }
       } catch (err) {
         toast(err.message, "bad");

@@ -18,23 +18,23 @@ cp .env.example .env
 Set the key settings:
 ```ini
 # --- AI Provider (Gemini is fast and affordable) ---
-PEAKCUT_AI_PROVIDER=gemini
-PEAKCUT_AI_MODELS=gemini-2.5-flash
-PEAKCUT_AI_KEY=your-gemini-api-key
+VELQORE_AI_PROVIDER=gemini
+VELQORE_AI_MODELS=gemini-2.5-flash
+VELQORE_AI_KEY=your-gemini-api-key
 
 # --- Google OAuth (for Google Sign-in and YouTube Shorts Uploading) ---
 GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
 
 # --- Auto-Viral Discovery Engine ---
-PEAKCUT_AUTOVIRAL_ENABLED=1
-PEAKCUT_AUTOVIRAL_TAGS=podcast clips,tech news breakdown,finance motivation,ai agents
-PEAKCUT_AUTOVIRAL_INTERVAL_HOURS=6
-PEAKCUT_AUTOVIRAL_MIN_VIEWS=50000
-PEAKCUT_AUTOVIRAL_MIN_DURATION_MIN=10
-PEAKCUT_AUTOVIRAL_MAX_DURATION_MIN=90
-PEAKCUT_AUTOVIRAL_MAX_AGE_DAYS=14
-PEAKCUT_AUTOVIRAL_MAX_VIDEOS=1
+VELQORE_AUTOVIRAL_ENABLED=1
+VELQORE_AUTOVIRAL_TAGS=podcast clips,tech news breakdown,finance motivation,ai agents
+VELQORE_AUTOVIRAL_INTERVAL_HOURS=6
+VELQORE_AUTOVIRAL_MIN_VIEWS=50000
+VELQORE_AUTOVIRAL_MIN_DURATION_MIN=10
+VELQORE_AUTOVIRAL_MAX_DURATION_MIN=90
+VELQORE_AUTOVIRAL_MAX_AGE_DAYS=14
+VELQORE_AUTOVIRAL_MAX_VIDEOS=1
 ```
 
 ---
@@ -82,7 +82,7 @@ To let Velqore Studio upload Shorts directly to your channel:
 
 ## 4. How the Autonomous Loop Works
 
-- Every `PEAKCUT_AUTOVIRAL_INTERVAL_HOURS` (default: 6 hours), the `autoviral` daemon wakes up.
+- Every `VELQORE_AUTOVIRAL_INTERVAL_HOURS` (default: 6 hours), the `autoviral` daemon wakes up.
 - It searches YouTube using `yt-dlp` (0 API quota cost) for the tags you entered.
 - It calculates the **Viral Velocity Score**:
   $$\text{Velocity} = \frac{\text{View Count}}{(\text{Hours Old})^{0.85}}$$
@@ -111,7 +111,7 @@ To let Velqore Studio upload Shorts directly to your channel:
 2. Clone repo and run:
    ```bash
    cp .env.example .env
-   # fill in PEAKCUT_DOMAIN and POSTGRES_PASSWORD
+   # fill in VELQORE_DOMAIN and POSTGRES_PASSWORD
    docker compose up -d --build
    ```
 3. Caddy automatically provisions free SSL/HTTPS certificates for your domain!

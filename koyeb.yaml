@@ -20,17 +20,17 @@ services:
         protocol: http
     env:
       # ---- Required: set these in Koyeb dashboard under "Environment Variables" ----
-      # PEAKCUT_PUBLIC_URL: https://your-app-name.koyeb.app   <-- your Koyeb URL
-      # PEAKCUT_ACCOUNTS: "1"                                 <-- require sign-in (recommended on public server)
-      # PEAKCUT_AI_PROVIDER: gemini
-      # PEAKCUT_AI_KEY: your-key-here
-      # PEAKCUT_AI_MODELS: gemini-2.5-flash
+      # VELQORE_PUBLIC_URL: https://your-app-name.koyeb.app   <-- your Koyeb URL
+      # VELQORE_ACCOUNTS: "1"                                 <-- require sign-in (recommended on public server)
+      # VELQORE_AI_PROVIDER: gemini
+      # VELQORE_AI_KEY: your-key-here
+      # VELQORE_AI_MODELS: gemini-2.5-flash
       # DATABASE_URL: postgresql+psycopg://user:pass@host/db  <-- use Koyeb Postgres add-on
-      # PEAKCUT_SMTP_HOST: smtp.gmail.com                     <-- optional: for email verification
-      # PEAKCUT_SMTP_PORT: "587"
-      # PEAKCUT_SMTP_USER: your@gmail.com
-      # PEAKCUT_SMTP_PASS: your-app-password
-      # PEAKCUT_MAIL_FROM: Velqore Studio <your@gmail.com>
+      # VELQORE_SMTP_HOST: smtp.gmail.com                     <-- optional: for email verification
+      # VELQORE_SMTP_PORT: "587"
+      # VELQORE_SMTP_USER: your@gmail.com
+      # VELQORE_SMTP_PASS: your-app-password
+      # VELQORE_MAIL_FROM: Velqore Studio <your@gmail.com>
       # GOOGLE_CLIENT_ID: ...                                 <-- optional: for Google sign-in
       # GOOGLE_CLIENT_SECRET: ...
     scaling:

@@ -10,7 +10,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=${TRAEFIK_NETWORK:-proxy}
-      - traefik.http.routers.velqore.rule=Host(`${PEAKCUT_DOMAIN}`)
+      - traefik.http.routers.velqore.rule=Host(`${VELQORE_DOMAIN}`)
       - traefik.http.routers.velqore.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
       - traefik.http.routers.velqore.tls=true
       - traefik.http.routers.velqore.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}
