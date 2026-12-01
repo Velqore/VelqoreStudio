@@ -90,8 +90,25 @@ def on_clip_ready(job, clip):
         creators.log(c["id"], f"Queued for {len(made)} account(s): {clip.get('title') or clip.get('hook')}")
 
 
+def _youtube_category_id(clip, creator):
+    """Infer YouTube categoryId: 20=Gaming, 22=People/Blogs/Podcasts, 24=Entertainment, 27=Education, 28=Tech."""
+    if creator.get("youtube_category"):
+        return str(creator["youtube_category"])
+    cat = str(clip.get("category") or "").lower()
+    if cat in ("gaming", "clutch", "fail", "rage"):
+        return "20"  # Gaming
+    elif cat in ("tech", "science"):
+        return "28"  # Science & Technology
+    elif cat in ("education", "tutorial"):
+        return "27"  # Education
+    elif cat in ("podcast", "story", "motivation", "take"):
+        return "22"  # People & Blogs
+    return "24"  # Entertainment
+
+
 def _caption(clip, creator):
-    tags = " ".join("#" + h for h in clip.get("hashtags", []))
+    raw_tags = clip.get("hashtags", [])
+    tags = " ".join("#" + str(h).lstrip("#") for h in raw_tags if h)
     return "\n\n".join(x for x in (clip.get("description", ""), tags, creator.get("post_footer", "")) if x)
 
 
@@ -108,11 +125,21 @@ def _post(p):
         creator = creators.get(job["creator"]) or dict(creators.DEFAULTS, name="clips")
         title, cap = clip.get("title") or clip.get("hook") or "Clip", _caption(clip, creator)
         if acc["platform"] == "youtube":
-            rid, url = accounts.youtube_upload(acc, path, title, cap + "\n\n#Shorts", clip.get("hashtags", []), creator["privacy"])
+            yt_tags = [str(t) for t in clip.get("tags", []) if t]
+            for h in clip.get("hashtags", []):
+                h_clean = str(h).lstrip("#")
+                if h_clean and h_clean not in yt_tags:
+                    yt_tags.append(h_clean)
+            cat_id = _youtube_category_id(clip, creator)
+            desc_text = cap if ("#Shorts" in cap or "#shorts" in cap) else (cap + "\n\n#Shorts")
+            yt_title = title if ("#shorts" in title.lower() or len(title) > 85) else f"{title} #Shorts"
+            rid, url = accounts.youtube_upload(acc, path, yt_title, desc_text, yt_tags[:15], creator["privacy"], category_id=cat_id)
         elif acc["platform"] == "instagram":
-            rid, url = accounts.instagram_upload(acc, path, f"{title}\n\n{cap}", job["id"])
+            ig_cap = cap if ("#reels" in cap.lower() or "#reel" in cap.lower()) else (cap + " #reels")
+            rid, url = accounts.instagram_upload(acc, path, f"{title}\n\n{ig_cap}", job["id"])
         elif acc["platform"] == "tiktok":
-            rid, url = accounts.tiktok_upload(acc, path, f"{title}\n\n{cap}", creator["privacy"])
+            tt_cap = cap if ("#fyp" in cap.lower()) else (cap + " #fyp")
+            rid, url = accounts.tiktok_upload(acc, path, f"{title}\n\n{tt_cap}", creator["privacy"])
         else:
             raise RuntimeError("That kind of account is no longer supported.")
         p.update(status="posted", posted_at=time.time(), remote_id=rid, url=url, error=None)
@@ -207,7 +234,9 @@ def overview() -> dict:
         ps = [p for p in _posts if p["creator"] == c["id"]]
         views = sum(p["views"] or 0 for p in ps)
         rows.append({
-            "id": c["id"], "name": c["name"],
+            "id": c["id"], "name": c["name"], "mode": c.get("mode", "autoviral"),
+            "channel": c.get("channel", ""),
+            "channel_name": (c.get("profile") or {}).get("name") or "",
             "state": "recording" if live.active_for(c["id"]) else "waiting" if c["auto_watch"] and c["channel"] else "idle",
             "autopost": c["autopost"] and bool(c["accounts"]),
             "clips_today": sum(1 for k in clips if _day(k.get("made_at", 0)) == today), "clips_total": len(clips),

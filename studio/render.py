@@ -241,7 +241,8 @@ _qsv_ok = None
 RENDER_SECONDS = 600      # one clip's video encode; far beyond normal, so a frozen encoder is stopped, not waited on
 
 
-def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, src_w: int, src_h: int) -> dict:
+def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, src_w: int, src_h: int,
+                vtuber_avatar: Path = None, voiceover: Path = None) -> dict:
     """Writes <name>.mp4, <name>.jpg and <name>.ass into out_dir. Returns file names."""
     out_dir.mkdir(parents=True, exist_ok=True)
     start, end = clip["start"], clip["end"]
@@ -254,20 +255,40 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
     # break the filter syntax).
     work = Path(tempfile.mkdtemp(prefix="pk"))
     try:
-        return _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass)
+        return _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass,
+                          vtuber_avatar=vtuber_avatar, voiceover=voiceover)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
-def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str) -> dict:
+def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str,
+               vtuber_avatar: Path = None, voiceover: Path = None) -> dict:
     global _qsv_ok
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir()
     for f in config.FONTS_DIR.glob("*.ttf"):
         shutil.copyfile(f, work / "f" / f.name)
-    fc = _filter(layout, fg_h) + f"[v0]ass={name}.ass:fontsdir=f[v]"
-    base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src),
-            "-filter_complex", fc, "-map", "[v]", "-map", "0:a:0", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+    fc = _filter(layout, fg_h)
+    extra_inputs = []
+    audio_map = ["-map", "0:a:0", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11"]
+    if vtuber_avatar and vtuber_avatar.is_file():
+        av_name = f"av{vtuber_avatar.suffix or '.png'}"
+        shutil.copyfile(vtuber_avatar, work / av_name)
+        extra_inputs += ["-loop", "1", "-i", av_name]
+        fc += f"[1:v]scale=250:250:force_original_aspect_ratio=increase,crop=250:250[av];"
+        fc += f"[v0][av]overlay=W-w-48:H-h-340+10*sin(t*6):shortest=1[v1];"
+        v_in = "[v1]"
+    else:
+        v_in = "[v0]"
+    fc += f"{v_in}ass={name}.ass:fontsdir=f[v]"
+    if voiceover and voiceover.is_file():
+        shutil.copyfile(voiceover, work / "vo.mp3")
+        vo_idx = 2 if extra_inputs else 1
+        extra_inputs += ["-i", "vo.mp3"]
+        fc += f";[0:a:0]volume=0.15[bga];[{vo_idx}:a]volume=1.35[voa];[bga][voa]amix=inputs=2:duration=first:dropout_transition=2,loudnorm=I=-14:TP=-1.5:LRA=11[aout]"
+        audio_map = ["-map", "[aout]"]
+    base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src)] + extra_inputs + [
+            "-filter_complex", fc, "-map", "[v]"] + audio_map + [
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", "-pix_fmt"]
     encoders = []
     if _qsv_ok is not False:

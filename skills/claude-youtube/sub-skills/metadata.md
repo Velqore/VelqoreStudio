@@ -35,15 +35,21 @@ Not required. Execute sequentially.
 ## Step-by-Step Execution
 
 1. Load the SEO playbook reference file. Internalise title formulas, description structure, tag strategy, and all metadata best practices.
-2. Analyse the target keyword. Assess its placement potential in titles and descriptions. Identify 2-3 secondary keywords and long-tail variations.
-3. Generate 3 title variants: one search-optimised (keyword-forward, clear intent match), one browse-optimised (curiosity-driven, emotional trigger), and one hybrid (keyword present but wrapped in compelling framing). All titles must be under 100 characters with the primary keyword in the first 40 characters.
-4. Write the full description (max 5000 characters). Structure it with the primary keyword in the first 25 words, a compelling first 2 lines (visible before "Show More"), timestamps/chapters, relevant links, and a channel description boilerplate. Include hashtags at the bottom of the description (not in the title).
-5. Generate 10-15 tags in priority order. Start with the exact target keyword, then variations, then broader topic tags. Total tag string must be under 500 characters.
-6. Select 3-5 hashtags. Lead with the most specific, end with the broadest.
+2. Analyse the target keyword and video entities (people, brands, games, events). Assess placement potential in titles and descriptions. Identify 2-3 secondary keywords and long-tail variations.
+3. Generate 3 high-impact title variants: one search-optimised (keyword-forward, clear intent match), one browse-optimised (curiosity gap, emotional trigger, unresolved tension), and one hybrid (keyword present wrapped in compelling framing). All titles must be under 70 characters with critical hook words in the first 40 characters to avoid mobile truncation.
+4. Write the full description (max 5000 characters). Structure it with:
+   - Lines 1-2 (visible before "Show More", first 125 characters): Primary keyword front-loaded with an intriguing hook for YouTube/Google search indexers.
+   - Paragraph 2: Core narrative context and value, naturally weaving secondary search queries and entities.
+   - Paragraph 3 (The Comment Catalyst): A mandatory provocative, relatable, or polarizing question that drives viewers to comment (e.g., "Do you agree with this take? Let me know in the comments 👇").
+   - Timestamps/chapters starting at 0:00.
+   - Resources & channel links.
+   - Tiered hashtags at the bottom.
+5. Generate 12-18 search tags in priority order. Include exact target search queries, entity names, long-tail variations, and topical anchors. STRICTLY PROHIBIT dead filler tags (e.g., `video`, `short`, `clip`, `trending`). Total tag string must be under 500 characters.
+6. Select 4-6 strategic hashtags using the 3-Tier Formula: 1 broad format/trend anchor, 2-3 niche authority tags, and 2 hyper-specific entity/topic tags.
 7. Format chapters starting at 0:00 with a minimum of 3 chapters. If timestamps were provided, refine them. If not, create placeholder chapters based on the content summary.
 8. Write a one-line thumbnail brief covering: subject/focal point, emotion/expression, text overlay (max 3-4 words), and dominant colour scheme.
 9. Plan cards and end screens. Place cards at approximately 20% and 70% of video length. Recommend which video to link (related content or series next). Design end screen for the final 20 seconds with video suggestion and subscribe element.
-10. Recommend publish settings: optimal day/time for the niche, audience setting (made for kids or not), category, and language.
+10. Recommend publish settings: optimal day/time for the niche, audience setting (not made for kids), proper YouTube category (e.g. 24 Entertainment, 22 People/Blogs, 20 Gaming, 27 Education, 28 Science & Tech), and language.
 11. Compile the pre-publish SEO checklist.
 
 ## Output Template
@@ -53,16 +59,17 @@ Not required. Execute sequentially.
 
 **Target keyword**: [Primary keyword]
 **Secondary keywords**: [Keyword 2], [Keyword 3]
+**Primary Entities**: [Entity 1], [Entity 2]
 
 ---
 
 ### TITLE OPTIONS (3 variants)
 
-| Type | Title | Chars |
-|------|-------|-------|
-| Search-optimised | [Keyword-forward, clear intent] | [N] |
-| Browse-optimised | [Curiosity-driven, emotional] | [N] |
-| Hybrid (recommended) | [Keyword + compelling frame] | [N] |
+| Type | Title | Chars | Viral Hook Angle |
+|------|-------|-------|------------------|
+| Search-optimised | [Keyword-forward, clear intent] | [N] | High search volume match |
+| Browse-optimised | [Curiosity-driven, emotional tension] | [N] | Curiosity gap & CTR boost |
+| Hybrid (recommended) | [Keyword + compelling emotional frame] | [N] | Search discoverability + Browse CTR |
 
 **Recommendation**: Use [type] because [reasoning].
 
@@ -71,9 +78,12 @@ Not required. Execute sequentially.
 ### FINAL DESCRIPTION (copy-paste ready)
 
 ```
-[First 2 lines — visible before "Show More". Primary keyword in first 25 words. Compelling hook.]
+[First 2 lines — visible before "Show More" / first 125 chars. Primary keyword in first 20 words. Immediate hook for search & browse preview.]
 
-[Paragraph 2 — expanded context, secondary keywords naturally included]
+[Paragraph 2 — expanded context, key takeaways, entities and secondary keywords naturally woven in]
+
+[COMMENT CATALYST — High-engagement question to trigger comment section debate:
+"What's your take on this? Drop your thoughts below 👇"]
 
 TIMESTAMPS:
 0:00 Introduction
@@ -91,7 +101,7 @@ CONNECT:
 ABOUT THIS CHANNEL:
 [1-2 sentence channel description boilerplate]
 
-#hashtag1 #hashtag2 #hashtag3 [#hashtag4] [#hashtag5]
+#hashtag1 #hashtag2 #hashtag3 #hashtag4 #hashtag5
 ```
 
 **Character count**: [N] / 5000
@@ -101,17 +111,18 @@ ABOUT THIS CHANNEL:
 ### TAGS (copy-paste, comma-separated)
 
 ```
-[exact target keyword], [variation 1], [variation 2], [long-tail 1], [long-tail 2], [related topic 1], [related topic 2], [broader term 1], [broader term 2], [broader term 3], [channel name]
+[exact target keyword], [variation 1], [entity 1], [entity 2], [long-tail 1], [long-tail 2], [related query 1], [related query 2], [broader niche term 1], [broader niche term 2], [channel name]
 ```
 
+*(No dead filler tags included. All tags map directly to search queries and video entities.)*
 **Character count**: [N] / 500
 
 ---
 
-### HASHTAGS
+### TIERED HASHTAGS
 
 ```
-#[specific1] #[specific2] #[mid-range] #[broader] #[broadest]
+#shorts #[nicheTag1] #[nicheTag2] #[entityTag1] #[entityTag2]
 ```
 
 ---

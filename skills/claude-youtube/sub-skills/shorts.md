@@ -23,11 +23,15 @@ Not required. Execute sequentially.
 
 1. Load all three reference files and internalise Shorts algorithm signals, format constraints, and monetisation rules.
 2. Determine format: if the user provided an existing long-form video, identify the best repurpose-worthy moments (highest density of value or emotion in under 60 seconds). If a standalone idea, proceed to concept design.
-3. Design the hook (first 1-3 seconds). This is the single highest-impact element. The hook must create an open loop, pattern interrupt, or immediate curiosity gap. Refer to the shorts playbook for proven hook formulas.
-4. Write the full script/outline with visual change markers every 3 seconds minimum. Structure: Hook (1-3s) then Value bomb (remaining time) then Loop setup (final 1-2s that mirrors or callbacks to the opening frame for seamless replay).
-5. Select optimal length. Use the 13-second or 60-second sweet spots from the playbook. Choose 13s for punchy hooks/reveals and 60s for tutorials or storytelling. Avoid 30-45s dead zone unless content demands it.
-6. Write SEO metadata: title (4-6 words, 20-40 characters, front-load keyword), description (first 125 characters carry all weight), and 3-5 hashtags.
-7. Predict performance using the Viewed vs Swiped Away framework. Flag any Short predicted below 60% viewed rate and suggest fixes.
+3. Design the hook (first 1-3 seconds). This is the single highest-impact element. The hook must create an open loop, pattern interrupt, or immediate curiosity gap. Refer to the shorts playbook for proven hook formulas. Visual, audio, and on-screen bold text hook must hit simultaneously at 0:00.
+4. Write the full script/outline with visual change markers every 2-3 seconds minimum. Structure: Hook (0-3s) then Escalating Value/Tension then Climax/Payoff then Loop setup (final 1-2s that mirrors or callbacks to the opening frame for seamless replay and >100% APV).
+5. Select optimal length. Use the 13-second or 45-60-second sweet spots. Choose 13s for punchy hooks/reveals and 45-60s for high-retention storytelling. Avoid 30-40s dead zone unless pacing demands it.
+6. Write Viral SEO Metadata (strictly zero dead content):
+   - Title: 4-8 words (under 70 chars, front-load emotional hook/keywords, never truncated on mobile).
+   - Description: Front-loaded search hook (first 125 chars) + narrative context + mandatory Comment Catalyst question to drive replies.
+   - 3-Tier Hashtags: 1 broad format (#shorts) + 2 niche authority + 2 hyper-specific entity tags.
+   - Search Tags: 10-15 targeted tags (entities, queries, long-tail terms).
+7. Predict performance using the Viewed vs Swiped Away framework. Flag any Short predicted below 75% viewed rate and require immediate hook re-engineering.
 8. Calculate monetisation context: Shorts ad revenue share RPM for the niche, and flag music licensing impact (using 1 track = 50% revenue share rule).
 9. If the goal is `long-form funnel`, design a bridge element: verbal CTA, pinned comment, or visual teaser that drives viewers to a specific long-form video.
 
@@ -40,31 +44,38 @@ Not required. Execute sequentially.
 - **Format**: [Standalone / Repurposed from: "Video Title"]
 - **Length**: [Xs] — Rationale: [why this length]
 - **Goal**: [Growth / Monetisation / Long-Form Funnel]
-- **Hook Strategy**: [1-sentence description of the hook approach]
+- **Hook Strategy**: [1-sentence description of the 0-3s pattern interrupt & curiosity gap]
+- **On-Screen Text Hook**: [BOLD ALL-CAPS 2-5 WORD OVERLAY]
 
 ### Script / Outline
 
-| Timestamp | Visual | Audio / Script | Notes |
-|-----------|--------|----------------|-------|
-| 0:00-0:01 | [HOOK visual — pattern interrupt] | "[Hook line]" | First frame must stop scroll |
-| 0:01-0:03 | [Visual change] | "[Setup]" | Open loop established |
-| 0:03-0:06 | [Visual change] | "[Value point 1]" | |
-| ... | ... | ... | Visual change min every 3s |
-| 0:XX-0:XX | [LOOP SETUP — mirrors opening] | "[Callback/loop line]" | Seamless replay trigger |
+| Timestamp | Visual (Change every 2-3s) | Audio / Script | On-Screen Text / Kinetic FX | Notes |
+|-----------|----------------------------|----------------|-----------------------------|-------|
+| 0:00-0:01 | [HOOK visual — pattern interrupt] | "[Hook line]" | [BOLD TEXT HOOK] | Frame 0 stops scroll |
+| 0:01-0:03 | [Visual cut / reaction] | "[Setup tension]" | [Key phrase] | Open loop established |
+| 0:03-0:06 | [Visual change] | "[Value point 1]" | [Subtitles kinetic] | Pace accelerates |
+| ... | ... | ... | ... | Visual cut min every 2-3s |
+| 0:XX-0:XX | [LOOP SETUP — mirrors opening] | "[Callback/loop line]" | [Loop clue] | Triggers seamless replay |
 
 **Total visual changes**: [N] (minimum 1 per 3 seconds)
 
-### SEO Metadata
-- **Title**: [4-6 words, 20-40 chars, keyword front-loaded]
-- **Description** (first 125 chars matter):
-  > [Description text]
-- **Hashtags**: #tag1 #tag2 #tag3 [#tag4] [#tag5]
+### Viral SEO & Algorithmic Metadata
+- **Viral Title**: [Curiosity-driven, under 70 chars, emotional hook]
+- **Description** (Search hook + Context + Comment Catalyst):
+  > [First 125 chars: Primary keyword search hook]
+  >
+  > [Context & Storyline with secondary keywords & entities]
+  >
+  > [Comment Catalyst: "What would you have done here? Tell me below 👇"]
+- **Tiered Hashtags**: #shorts #[nicheTag1] #[nicheTag2] #[entityTag1] #[entityTag2]
+- **Search Tags (10-15 tags)**: [exact search query], [entity 1], [entity 2], [topic phrase 1], [topic phrase 2], [long-tail query]
 
 ### Performance Prediction
 - **Predicted Viewed vs Swiped Away**: [X%] viewed
-- **Status**: [PASS: above 60% / WARNING: below 60% — fix recommended]
+- **Status**: [VIRAL READY: >75% / ACCEPTABLE: 65-74% / CRITICAL FAIL: <65% — hook must be rewritten]
+- **Predicted Average Percentage Viewed (APV)**: [X%] (target >90% or >100% for loop)
 - **Risk factors**: [list any weaknesses]
-- **Suggested fixes** (if below 60%): [specific changes]
+- **Hook fixes** (if below 75%): [specific pattern interrupt changes]
 
 ### Monetisation Context
 - **Niche Shorts RPM**: $[X.XX] estimated

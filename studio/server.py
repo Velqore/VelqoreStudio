@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from . import admin as admins
 from . import account, load
 from . import (accounts, ai, alerts, auth, autoviral, config, creators, ctx, db, jobs, live, media, posting,
-               profiles, render, safe, transcribe, usage)
+               profiles, render, safe, transcribe, usage, vtuber)
 
 from . import tools as _tools  # noqa: E402
 
@@ -103,8 +103,12 @@ class Gate:
             # Only the upload may be big. Everything else is a small form, and is cut off at 256 KB whatever its
             # headers claim, so nobody can fill the server's memory by posting junk (signed in or not).
             piece = method == "PUT" and path.startswith("/api/upload/")
-            cap = ((min(config.MAX_UPLOAD_MB, config.UPLOAD_PART_MB) if piece else config.MAX_UPLOAD_MB) + 8) * 1024 * 1024 \
-                if path == "/api/upload" or piece else 256 * 1024
+            if path == "/api/upload" or piece:
+                cap = ((min(config.MAX_UPLOAD_MB, config.UPLOAD_PART_MB) if piece else config.MAX_UPLOAD_MB) + 8) * 1024 * 1024
+            elif path == "/api/vtuber/avatar":
+                cap = 20 * 1024 * 1024
+            else:
+                cap = 256 * 1024
             try:
                 if int(req.headers.get("content-length") or 0) > cap:
                     return await deny(413, f"That file is too big. The limit is {config.MAX_UPLOAD_MB} MB." if path == "/api/upload" else "That request is too large.")
@@ -1513,6 +1517,83 @@ def reset_autoviral_timer():
     u = ctx.uid()
     updated = autoviral.reset_timer(uid=u)
     return {"ok": True, "config": updated}
+
+
+# ================================================================ llm-vtuber companion
+@app.get("/api/vtuber")
+def get_vtuber_status():
+    _need_verified()
+    return vtuber.status()
+
+
+@app.post("/api/vtuber/start")
+def start_vtuber():
+    _need_verified()
+    return vtuber.start()
+
+
+@app.post("/api/vtuber/stop")
+def stop_vtuber():
+    _need_verified()
+    return vtuber.stop()
+
+
+@app.post("/api/vtuber/sync")
+def sync_vtuber(body: dict = Body({})):
+    _need_verified()
+    return vtuber.sync_config(
+        override_provider=body.get("provider"),
+        override_key=body.get("key"),
+        override_model=body.get("model")
+    )
+
+
+@app.post("/api/vtuber/avatar")
+def upload_vtuber_avatar(file: UploadFile = File(...)):
+    _need_verified()
+    import shutil, tempfile
+    allowed = {"image/png", "image/jpeg", "image/webp"}
+    if file.content_type not in allowed:
+        raise HTTPException(400, "Upload a PNG, JPG, or WebP image.")
+    suffix = ".png" if file.content_type == "image/png" else ".jpg" if file.content_type == "image/jpeg" else ".webp"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, dir=config.TMP_DIR) as tmp:
+        shutil.copyfileobj(file.file, tmp)
+        tmp_path = Path(tmp.name)
+    try:
+        name = vtuber.set_custom_avatar(tmp_path, f"custom_avatar{suffix}")
+        return {"ok": True, "avatar": name}
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+@app.post("/api/vtuber/character")
+def set_vtuber_character(body: dict = Body(...)):
+    _need_verified()
+    model = str(body.get("model") or "").strip()
+    name = str(body.get("name") or "").strip()
+    avatar = str(body.get("avatar") or "").strip()
+    if not model and not avatar and not name:
+        raise HTTPException(400, "model, name, or avatar is required")
+    return vtuber.set_character(live2d_model=model, character_name=name, avatar=avatar)
+
+
+@app.post("/api/vtuber/voice")
+def set_vtuber_voice(body: dict = Body(...)):
+    _need_verified()
+    voice = str(body.get("voice") or "").strip()
+    if not voice:
+        raise HTTPException(400, "voice is required")
+    return vtuber.set_voice(voice)
+
+
+@app.get("/api/vtuber/avatar/{filename}")
+def get_vtuber_avatar(filename: str):
+    if not re.fullmatch(r"[\w.\-]+\.(png|jpg|jpeg|webp)", filename):
+        raise HTTPException(404)
+    p = vtuber.VTUBER_ROOT / "avatars" / filename
+    if not p.is_file():
+        raise HTTPException(404)
+    return FileResponse(p)
 
 
 # ================================================================ admin (only accounts marked as admin in the database)

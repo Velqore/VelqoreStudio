@@ -386,7 +386,37 @@ def render_one(job, clip, words):
                 pass
         # the last word on it: whatever was said, nothing is drawn in Hindi or Urdu script
         near = [dict(w, s=w["s"] - off, e=w["e"] - off) for w in roman.words(raw)]
-        out = render.render_clip(src, d / "clips", clip["id"], local, near, job["width"], job["height"])
+        vt_avatar, vo_mp3 = None, None
+        c_ws = creators.get(job.get("creator"))
+        if c_ws and c_ws.get("mode") == "vtuber":
+            from . import vtuber
+            vt_av = vtuber.active_avatar_path()
+            if vt_av:
+                try:
+                    vt_st = vtuber.status()
+                    script = clip.get("vtuber_script")
+                    if not script:
+                        usage.set_context(job.get("creator"), job.get("title") or "")
+                        script = brain.vtuber_explain_script(raw, job.get("title") or "",
+                                                             vt_st.get("character_name") or "Mao",
+                                                             target_sec=max(15.0, clip["end"] - clip["start"] - 2.0))
+                        if script:
+                            clip["vtuber_script"] = script
+                    if script:
+                        vo_tmp = d / "clips" / f"{clip['id']}_vo.mp3"
+                        vo_words = vtuber.synthesize_speech(script, vo_tmp)
+                        if vo_tmp.is_file() and vo_words:
+                            vt_avatar, vo_mp3 = vt_av, vo_tmp
+                            # build_ass subtracts clip start, so shift voiceover words by +local["start"]
+                            near = [dict(w, s=w["s"] + local["start"], e=w["e"] + local["start"]) for w in vo_words]
+                except Exception:  # noqa: BLE001 - fall back to normal clip render if TTS/AI fails
+                    pass
+        try:
+            out = render.render_clip(src, d / "clips", clip["id"], local, near, job["width"], job["height"],
+                                     vtuber_avatar=vt_avatar, voiceover=vo_mp3)
+        finally:
+            if vo_mp3:
+                vo_mp3.unlink(missing_ok=True)
         clip.update(out, status="done", version=clip.get("version", 0) + 1, error=None)
         post = {k: clip[k] for k in ("title", "description", "hashtags", "hook", "start", "end", "score")}
         (d / "clips" / f"{clip['id']}.json").write_text(json.dumps(post, indent=1), encoding="utf-8")
